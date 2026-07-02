@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f6f3ec">
+  <meta name="description" content="多め・ふつう・少なめの支払い割合に対応した、シンプルな割り勘計算アプリです。">
+  <title>わりかん日和</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="わりかん日和 ホーム">
+      <span class="brand-mark" aria-hidden="true">÷</span>
+      <span>わりかん日和</span>
+    </a>
+    <button class="ghost-button" id="resetButton" type="button">最初から</button>
+  </header>
+
+  <main class="page-shell">
+    <section class="hero">
+      <p class="eyebrow">SPLIT THE BILL, KEEP THE SMILE.</p>
+      <h1>気まずさゼロの、<br><span>ちょうどいい割り勘。</span></h1>
+      <p class="lead">多め・ふつう・少なめも、幹事さんの立替も。<br>みんなが納得する金額を、さっと計算します。</p>
+    </section>
+
+    <div class="app-grid">
+      <section class="panel input-panel" aria-labelledby="inputTitle">
+        <div class="panel-heading">
+          <div>
+            <span class="step">01</span>
+            <h2 id="inputTitle">お会計を入力</h2>
+          </div>
+          <span class="autosave"><i aria-hidden="true"></i>自動保存</span>
+        </div>
+
+        <label class="field-label" for="totalAmount">合計金額</label>
+        <div class="amount-input-wrap">
+          <span aria-hidden="true">¥</span>
+          <input id="totalAmount" inputmode="numeric" value="12,800" aria-describedby="amountHint">
+          <button id="clearAmount" type="button" aria-label="金額を消去">×</button>
+        </div>
+        <p class="hint" id="amountHint">税込みの合計金額を入力してください</p>
+
+        <div class="section-divider"></div>
+        <fieldset class="count-section">
+          <legend class="field-label">支払いタイプごとの人数</legend>
+          <div class="count-list">
+            <label class="count-row more" for="moreCount"><span><b>多め</b><small id="moreWeightLabel">1.2倍</small></span><span class="count-input-wrap"><input id="moreCount" type="number" inputmode="numeric" min="0" max="99" value="1"><i>人</i></span></label>
+            <label class="count-row normal" for="normalCount"><span><b>ふつう</b><small>1.0倍</small></span><span class="count-input-wrap"><input id="normalCount" type="number" inputmode="numeric" min="0" max="99" value="2"><i>人</i></span></label>
+            <label class="count-row less" for="lessCount"><span><b>少なめ</b><small id="lessWeightLabel">0.8倍</small></span><span class="count-input-wrap"><input id="lessCount" type="number" inputmode="numeric" min="0" max="99" value="1"><i>人</i></span></label>
+          </div>
+          <p class="total-people">合計 <strong id="peopleCount">4</strong>人</p>
+        </fieldset>
+
+        <details class="weight-settings">
+          <summary><span>詳細設定</span><small>支払い倍率を調整</small></summary>
+          <div class="weight-settings-body">
+            <label for="moreWeight"><span><b>多め倍率</b><small>多く払う人</small></span><span class="weight-input-wrap"><input id="moreWeight" type="number" inputmode="decimal" min="0.1" max="3.0" step="0.1" value="1.2"><i>倍</i></span></label>
+            <div class="fixed-weight"><span><b>ふつう倍率</b><small>基準の金額</small></span><strong>1.0倍</strong></div>
+            <label for="lessWeight"><span><b>少なめ倍率</b><small>少なく払う人</small></span><span class="weight-input-wrap"><input id="lessWeight" type="number" inputmode="decimal" min="0.1" max="3.0" step="0.1" value="0.8"><i>倍</i></span></label>
+          </div>
+        </details>
+        <p class="error-message" id="errorMessage" role="alert"></p>
+
+        <button class="calculate-button" id="calculateButton" type="button">この内容で計算する <span aria-hidden="true">→</span></button>
+      </section>
+
+      <section class="panel result-panel" aria-labelledby="resultTitle">
+        <div class="panel-heading result-heading">
+          <div>
+            <span class="step coral">02</span>
+            <h2 id="resultTitle">計算結果</h2>
+          </div>
+          <button class="copy-button" id="copyButton" type="button"><span aria-hidden="true">⧉</span> 結果をコピー</button>
+        </div>
+        <div id="resultContent"></div>
+      </section>
+    </div>
+
+    <section class="how-it-works" aria-labelledby="howItWorksTitle">
+      <p class="eyebrow centered">HOW IT WORKS</p>
+      <h2 id="howItWorksTitle">かんたん、3ステップ</h2>
+      <div class="steps-row">
+        <div><span>1</span><h3>金額を入力</h3><p>お店のお会計をそのまま入力</p></div>
+        <i aria-hidden="true">→</i>
+        <div><span>2</span><h3>人数を入力</h3><p>支払いタイプごとの人数を入力</p></div>
+        <i aria-hidden="true">→</i>
+        <div><span>3</span><h3>結果をシェア</h3><p>コピーしてグループに送るだけ</p></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <span class="brand-mark small" aria-hidden="true">÷</span>
+    <strong>わりかん日和</strong>
+    <p>楽しい時間の、そのあとも気持ちよく。</p>
+  </footer>
+  <div class="toast" id="toast" role="status">コピーしました</div>
+  <script src="app.js"></script>
+</body>
+</html>
