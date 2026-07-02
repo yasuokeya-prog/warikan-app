@@ -85,10 +85,22 @@ function calculate() {
     normal: state.normal ? Math.round(base * weights.normal / 100) * 100 : 0,
     less: state.less ? Math.round(base * weights.less / 100) * 100 : 0
   };
-  const collected = perPerson.more * state.more + perPerson.normal * state.normal + perPerson.less * state.less;
-  lastResult = { state, perPerson, collected, difference: collected - state.amount, people };
+  lastResult = { state, perPerson, people };
+  updateResultTotals();
   renderResult();
   save();
+}
+
+function updateResultTotals() {
+  const { state, perPerson } = lastResult;
+  lastResult.collected = perPerson.more * state.more + perPerson.normal * state.normal + perPerson.less * state.less;
+  lastResult.difference = lastResult.collected - state.amount;
+}
+
+function adjustmentInfo(difference) {
+  if (difference > 0) return { label: '持ち越し額', amount: difference, className: 'is-surplus' };
+  if (difference < 0) return { label: '幹事負担額', amount: Math.abs(difference), className: 'is-shortage' };
+  return { label: '幹事負担額', amount: 0, className: 'is-exact' };
 }
 
 function renderResult() {
@@ -96,22 +108,46 @@ function renderResult() {
   const rows = ['more', 'normal', 'less'].map(type => `
     <div class="result-row category-${type}">
       <div class="result-name"><strong>${labels[type]}</strong><span>${weights[type].toFixed(1)}倍</span></div>
-      <div class="result-price"><strong>¥${perPerson[type].toLocaleString('ja-JP')}</strong><span>× ${state[type]}人</span></div>
+      <label class="result-price" for="result-${type}">
+        <span class="editable-yen">¥</span><input id="result-${type}" class="result-amount" data-type="${type}" type="number" inputmode="numeric" min="0" step="100" value="${perPerson[type]}" ${state[type] ? '' : 'disabled'}>
+        <span>× ${state[type]}人</span>
+      </label>
     </div>`).join('');
-  const differenceLabel = '余りまたは不足';
+  const adjustment = adjustmentInfo(difference);
   const differenceClass = difference === 0 ? 'is-exact' : difference > 0 ? 'is-surplus' : 'is-shortage';
 
   $('#resultContent').innerHTML = `
     <div class="summary-card"><p>お会計合計</p><strong>¥${state.amount.toLocaleString('ja-JP')}</strong><small>／ ${people}人</small></div>
+    <p class="adjustment-hint">金額をタップして最終調整できます</p>
     <div class="result-list">${rows}</div>
     <div class="collection-summary">
-      <div><span>回収合計</span><strong>¥${collected.toLocaleString('ja-JP')}</strong></div>
-      <div class="${differenceClass}"><span>${differenceLabel}</span><strong>${difference >= 0 ? '+' : '−'}¥${Math.abs(difference).toLocaleString('ja-JP')}</strong></div>
+      <div><span>回収合計</span><strong id="collectedAmount">¥${collected.toLocaleString('ja-JP')}</strong></div>
+      <div id="differenceRow" class="${differenceClass}"><span>余りまたは不足</span><strong id="differenceAmount">${difference >= 0 ? '+' : '−'}¥${Math.abs(difference).toLocaleString('ja-JP')}</strong></div>
+      <div id="adjustmentRow" class="${adjustment.className}"><span id="adjustmentLabel">${adjustment.label}</span><strong id="adjustmentAmount">¥${adjustment.amount.toLocaleString('ja-JP')}</strong></div>
     </div>`;
 }
 
+function applyManualAdjustment(input) {
+  if (!lastResult) return;
+  const type = input.dataset.type;
+  const value = Math.max(0, Math.floor(Number(input.value) || 0));
+  lastResult.perPerson[type] = value;
+  updateResultTotals();
+  const { collected, difference } = lastResult;
+  const adjustment = adjustmentInfo(difference);
+  $('#collectedAmount').textContent = `¥${collected.toLocaleString('ja-JP')}`;
+  $('#differenceAmount').textContent = `${difference >= 0 ? '+' : '−'}¥${Math.abs(difference).toLocaleString('ja-JP')}`;
+  $('#differenceRow').className = difference === 0 ? 'is-exact' : difference > 0 ? 'is-surplus' : 'is-shortage';
+  $('#adjustmentLabel').textContent = adjustment.label;
+  $('#adjustmentAmount').textContent = `¥${adjustment.amount.toLocaleString('ja-JP')}`;
+  $('#adjustmentRow').className = adjustment.className;
+}
+
+$('#resultContent').addEventListener('input', event => {
+  if (event.target.matches('.result-amount')) applyManualAdjustment(event.target);
+});
 Object.values(weightInputs).forEach(input => {
-  input.addEventListener('input', () => { updateWeights(); save(); });
+  input.addEventListener('input', () => { updateWeights(); save(); calculate(); });
   input.addEventListener('blur', () => {
     const type = input.id.replace('Weight', '');
     input.value = weight(type).toFixed(1);
@@ -146,14 +182,15 @@ $('#resetButton').addEventListener('click', () => {
 $('#copyButton').addEventListener('click', async () => {
   if (!lastResult) return showError('先に計算してください');
   const { state, perPerson, collected, difference } = lastResult;
-  const differenceLabel = '余りまたは不足';
+  const adjustment = adjustmentInfo(difference);
   const text = [
     '【割り勘のお知らせ】',
     `多め：${perPerson.more.toLocaleString('ja-JP')}円 × ${state.more}人`,
     `ふつう：${perPerson.normal.toLocaleString('ja-JP')}円 × ${state.normal}人`,
     `少なめ：${perPerson.less.toLocaleString('ja-JP')}円 × ${state.less}人`,
     `回収合計：${collected.toLocaleString('ja-JP')}円`,
-    `${differenceLabel}：${difference.toLocaleString('ja-JP')}円`
+    `余りまたは不足：${difference.toLocaleString('ja-JP')}円`,
+    `${adjustment.label}：${adjustment.amount.toLocaleString('ja-JP')}円`
   ].join('\n');
   try {
     await navigator.clipboard.writeText(text);
@@ -169,7 +206,6 @@ $('#copyButton').addEventListener('click', async () => {
   toast.classList.add('show');
   setTimeout(() => toast.classList.remove('show'), 1800);
 });
-
 const saved = load();
 amountInput.value = saved.amount ? saved.amount.toLocaleString('ja-JP') : '';
 Object.keys(countInputs).forEach(type => { countInputs[type].value = saved[type]; });
